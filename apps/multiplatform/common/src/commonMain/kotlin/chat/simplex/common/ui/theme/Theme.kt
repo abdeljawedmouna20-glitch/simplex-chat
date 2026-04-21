@@ -219,6 +219,40 @@ data class ThemeColors(
   }
 }
 
+/** Resolved preset colors — Color objects, not strings. Used for presets defined in code. */
+data class ResolvedColors(
+  val primary: Color? = null,
+  val primaryVariant: Color? = null,
+  val secondary: Color? = null,
+  val secondaryVariant: Color? = null,
+  val background: Color? = null,
+  val surface: Color? = null,
+  val title: Color? = null,
+  val primaryVariant2: Color? = null,
+  val sentMessage: Color? = null,
+  val sentQuote: Color? = null,
+  val receivedMessage: Color? = null,
+  val receivedQuote: Color? = null,
+) {
+  companion object {
+    /** Temporary: convert hex ThemeColors to ResolvedColors. Replace with oklch() values. */
+    fun fromThemeColors(tc: ThemeColors): ResolvedColors = ResolvedColors(
+      primary = tc.primary?.colorFromReadableHex(),
+      primaryVariant = tc.primaryVariant?.colorFromReadableHex(),
+      secondary = tc.secondary?.colorFromReadableHex(),
+      secondaryVariant = tc.secondaryVariant?.colorFromReadableHex(),
+      background = tc.background?.colorFromReadableHex(),
+      surface = tc.surface?.colorFromReadableHex(),
+      title = tc.title?.colorFromReadableHex(),
+      primaryVariant2 = tc.primaryVariant2?.colorFromReadableHex(),
+      sentMessage = tc.sentMessage?.colorFromReadableHex(),
+      sentQuote = tc.sentQuote?.colorFromReadableHex(),
+      receivedMessage = tc.receivedMessage?.colorFromReadableHex(),
+      receivedQuote = tc.receivedQuote?.colorFromReadableHex(),
+    )
+  }
+}
+
 // Spec: spec/services/theme.md#ThemeWallpaper
 @Serializable
 data class ThemeWallpaper (
@@ -340,7 +374,7 @@ data class ThemeOverrides (
     )
   }
 
-  fun toColors(base: DefaultTheme, perChatTheme: ThemeColors?, perUserTheme: ThemeColors?, presetWallpaperTheme: ThemeColors?): Colors {
+  fun toColors(base: DefaultTheme, perChatTheme: ThemeColors?, perUserTheme: ThemeColors?, presetWallpaperTheme: ResolvedColors?): Colors {
     val baseColors = when (base) {
       DefaultTheme.LIGHT -> LightColorPalette
       DefaultTheme.DARK -> DarkColorPalette
@@ -348,16 +382,16 @@ data class ThemeOverrides (
       DefaultTheme.BLACK -> BlackColorPalette
     }
     return baseColors.copy(
-      primary = perChatTheme?.primary?.colorFromReadableHex() ?: perUserTheme?.primary?.colorFromReadableHex() ?: colors.primary?.colorFromReadableHex() ?: presetWallpaperTheme?.primary?.colorFromReadableHex() ?: baseColors.primary,
-      primaryVariant = perChatTheme?.primaryVariant?.colorFromReadableHex() ?: perUserTheme?.primaryVariant?.colorFromReadableHex() ?: colors.primaryVariant?.colorFromReadableHex() ?: presetWallpaperTheme?.primaryVariant?.colorFromReadableHex() ?: baseColors.primaryVariant,
-      secondary = perChatTheme?.secondary?.colorFromReadableHex() ?: perUserTheme?.secondary?.colorFromReadableHex() ?: colors.secondary?.colorFromReadableHex() ?: presetWallpaperTheme?.secondary?.colorFromReadableHex() ?: baseColors.secondary,
-      secondaryVariant = perChatTheme?.secondaryVariant?.colorFromReadableHex() ?: perUserTheme?.secondaryVariant?.colorFromReadableHex() ?: colors.secondaryVariant?.colorFromReadableHex() ?: presetWallpaperTheme?.secondaryVariant?.colorFromReadableHex() ?: baseColors.secondaryVariant,
-      background = perChatTheme?.background?.colorFromReadableHex() ?: perUserTheme?.background?.colorFromReadableHex() ?: colors.background?.colorFromReadableHex() ?: presetWallpaperTheme?.background?.colorFromReadableHex() ?: baseColors.background,
-      surface = perChatTheme?.surface?.colorFromReadableHex() ?: perUserTheme?.surface?.colorFromReadableHex() ?: colors.surface?.colorFromReadableHex() ?: presetWallpaperTheme?.surface?.colorFromReadableHex() ?: baseColors.surface,
+      primary = perChatTheme?.primary?.colorFromReadableHex() ?: perUserTheme?.primary?.colorFromReadableHex() ?: colors.primary?.colorFromReadableHex() ?: presetWallpaperTheme?.primary ?: baseColors.primary,
+      primaryVariant = perChatTheme?.primaryVariant?.colorFromReadableHex() ?: perUserTheme?.primaryVariant?.colorFromReadableHex() ?: colors.primaryVariant?.colorFromReadableHex() ?: presetWallpaperTheme?.primaryVariant ?: baseColors.primaryVariant,
+      secondary = perChatTheme?.secondary?.colorFromReadableHex() ?: perUserTheme?.secondary?.colorFromReadableHex() ?: colors.secondary?.colorFromReadableHex() ?: presetWallpaperTheme?.secondary ?: baseColors.secondary,
+      secondaryVariant = perChatTheme?.secondaryVariant?.colorFromReadableHex() ?: perUserTheme?.secondaryVariant?.colorFromReadableHex() ?: colors.secondaryVariant?.colorFromReadableHex() ?: presetWallpaperTheme?.secondaryVariant ?: baseColors.secondaryVariant,
+      background = perChatTheme?.background?.colorFromReadableHex() ?: perUserTheme?.background?.colorFromReadableHex() ?: colors.background?.colorFromReadableHex() ?: presetWallpaperTheme?.background ?: baseColors.background,
+      surface = perChatTheme?.surface?.colorFromReadableHex() ?: perUserTheme?.surface?.colorFromReadableHex() ?: colors.surface?.colorFromReadableHex() ?: presetWallpaperTheme?.surface ?: baseColors.surface,
     )
   }
 
-  fun toAppColors(base: DefaultTheme, perChatTheme: ThemeColors?, perChatWallpaperType: WallpaperType?, perUserTheme: ThemeColors?, perUserWallpaperType: WallpaperType?, presetWallpaperTheme: ThemeColors?): AppColors {
+  fun toAppColors(base: DefaultTheme, perChatTheme: ThemeColors?, perChatWallpaperType: WallpaperType?, perUserTheme: ThemeColors?, perUserWallpaperType: WallpaperType?, presetWallpaperTheme: ResolvedColors?): AppColors {
     val baseColors = when (base) {
       DefaultTheme.LIGHT -> LightColorPaletteApp
       DefaultTheme.DARK -> DarkColorPaletteApp
@@ -365,13 +399,13 @@ data class ThemeOverrides (
       DefaultTheme.BLACK -> BlackColorPaletteApp
     }
 
-    val sentMessageFallback = colors.sentMessage?.colorFromReadableHex() ?: presetWallpaperTheme?.sentMessage?.colorFromReadableHex() ?: baseColors.sentMessage
-    val sentQuoteFallback = colors.sentQuote?.colorFromReadableHex() ?: presetWallpaperTheme?.sentQuote?.colorFromReadableHex() ?: baseColors.sentQuote
-    val receivedMessageFallback = colors.receivedMessage?.colorFromReadableHex() ?: presetWallpaperTheme?.receivedMessage?.colorFromReadableHex() ?: baseColors.receivedMessage
-    val receivedQuoteFallback = colors.receivedQuote?.colorFromReadableHex() ?: presetWallpaperTheme?.receivedQuote?.colorFromReadableHex() ?: baseColors.receivedQuote
+    val sentMessageFallback = colors.sentMessage?.colorFromReadableHex() ?: presetWallpaperTheme?.sentMessage ?: baseColors.sentMessage
+    val sentQuoteFallback = colors.sentQuote?.colorFromReadableHex() ?: presetWallpaperTheme?.sentQuote ?: baseColors.sentQuote
+    val receivedMessageFallback = colors.receivedMessage?.colorFromReadableHex() ?: presetWallpaperTheme?.receivedMessage ?: baseColors.receivedMessage
+    val receivedQuoteFallback = colors.receivedQuote?.colorFromReadableHex() ?: presetWallpaperTheme?.receivedQuote ?: baseColors.receivedQuote
     return baseColors.copy(
-      title = perChatTheme?.title?.colorFromReadableHex() ?: perUserTheme?.title?.colorFromReadableHex() ?: colors.title?.colorFromReadableHex() ?: presetWallpaperTheme?.title?.colorFromReadableHex() ?: baseColors.title,
-      primaryVariant2 = perChatTheme?.primaryVariant2?.colorFromReadableHex() ?: perUserTheme?.primaryVariant2?.colorFromReadableHex() ?: colors.primaryVariant2?.colorFromReadableHex() ?: presetWallpaperTheme?.primaryVariant2?.colorFromReadableHex() ?: baseColors.primaryVariant2,
+      title = perChatTheme?.title?.colorFromReadableHex() ?: perUserTheme?.title?.colorFromReadableHex() ?: colors.title?.colorFromReadableHex() ?: presetWallpaperTheme?.title ?: baseColors.title,
+      primaryVariant2 = perChatTheme?.primaryVariant2?.colorFromReadableHex() ?: perUserTheme?.primaryVariant2?.colorFromReadableHex() ?: colors.primaryVariant2?.colorFromReadableHex() ?: presetWallpaperTheme?.primaryVariant2 ?: baseColors.primaryVariant2,
       sentMessage = if (perChatTheme?.sentMessage != null) perChatTheme.sentMessage.colorFromReadableHex()
         else if (perUserTheme != null && (perChatWallpaperType == null || perUserWallpaperType == null || perChatWallpaperType.sameType(perUserWallpaperType))) perUserTheme.sentMessage?.colorFromReadableHex() ?: sentMessageFallback
         else sentMessageFallback,
@@ -416,7 +450,7 @@ data class ThemeOverrides (
     )
   }
 
-  fun withFilledColors(base: DefaultTheme, perChatTheme: ThemeColors?, perChatWallpaperType: WallpaperType?, perUserTheme: ThemeColors?, perUserWallpaperType: WallpaperType?, presetWallpaperTheme: ThemeColors?): ThemeColors {
+  fun withFilledColors(base: DefaultTheme, perChatTheme: ThemeColors?, perChatWallpaperType: WallpaperType?, perUserTheme: ThemeColors?, perUserWallpaperType: WallpaperType?, presetWallpaperTheme: ResolvedColors?): ThemeColors {
     val c = toColors(base, perChatTheme, perUserTheme, presetWallpaperTheme)
     val ac = toAppColors(base, perChatTheme, perChatWallpaperType, perUserTheme, perUserWallpaperType, presetWallpaperTheme)
     return ThemeColors(
@@ -537,8 +571,8 @@ data class ThemeModeOverride (
           preset = wallpaperType.filename,
           scale = p?.scale ?: wallpaper?.scale,
           scaleType = null,
-          background = p?.background?.get(base)?.toReadableHex(),
-          tint = p?.tint?.get(base)?.toReadableHex(),
+          background = null,
+          tint = null,
           image = null,
           imageFile = null,
         )
@@ -578,8 +612,14 @@ data class ThemeModeOverride (
         preset = wallpaper.preset,
         scale = if (wallpaper.scale != w.scale) wallpaper.scale else null,
         scaleType = if (wallpaper.scaleType != w.scaleType) wallpaper.scaleType else null,
-        background = if (wallpaper.background != w.background) wallpaper.background else null,
-        tint = if (wallpaper.tint != w.tint) wallpaper.tint else null,
+        background = if (WallpaperType.from(wallpaper) is WallpaperType.Preset) {
+          val p = PresetWallpaper.from((WallpaperType.from(wallpaper) as WallpaperType.Preset).filename)
+          if (wallpaper.background?.colorFromReadableHex()?.toArgb() != p?.background?.get(base)?.toArgb()) wallpaper.background else null
+        } else if (wallpaper.background != w.background) wallpaper.background else null,
+        tint = if (WallpaperType.from(wallpaper) is WallpaperType.Preset) {
+          val p = PresetWallpaper.from((WallpaperType.from(wallpaper) as WallpaperType.Preset).filename)
+          if (wallpaper.tint?.colorFromReadableHex()?.toArgb() != p?.tint?.get(base)?.toArgb()) wallpaper.tint else null
+        } else if (wallpaper.tint != w.tint) wallpaper.tint else null,
         image = wallpaper.image,
         imageFile = wallpaper.imageFile,
       )
@@ -638,20 +678,20 @@ val DarkColorPalette = darkColors(
   secondary = HighOrLowlight,
   secondaryVariant = DarkGray,
 //  background = Color.Black,
-  surface = Color(0xFF222222),
+  surface = oklch(0.2519647f, 0f, 0f), // #ff222222
 //  background = Color(0xFF121212),
   error = Color.Red,
-  onBackground = Color(0xFFFFFBFA),
-  onSurface = Color(0xFFFFFBFA),
+  onBackground = oklch(0.9908696f, 0.00447983f, 34.30938f), // #fffffbfa
+  onSurface = oklch(0.9908696f, 0.00447983f, 34.30938f), // #fffffbfa
 //  onError: Color = Color.Black,
 )
 val DarkColorPaletteApp = AppColors(
   title = SimplexBlue,
-  primaryVariant2 = Color(0xFF18262E),
-  sentMessage = Color(0xFF18262E),
-  sentQuote = Color(0xFF1D3847),
-  receivedMessage = Color(0xff262627),
-  receivedQuote = Color(0xff373739),
+  primaryVariant2 = oklch(0.2596116f, 0.02435695f, 234.0127f), // #ff18262e
+  sentMessage = oklch(0.2596116f, 0.02435695f, 234.0127f), // #ff18262e
+  sentQuote = oklch(0.3262685f, 0.04242656f, 234.4608f), // #ff1d3847
+  receivedMessage = oklch(0.2690091f, 0.001828474f, 286.2761f), // #ff262627
+  receivedQuote = oklch(0.3375424f, 0.003458181f, 286.2129f), // #ff373739
 )
 
 val LightColorPalette = lightColors(
@@ -669,57 +709,57 @@ val LightColorPalette = lightColors(
 )
 val LightColorPaletteApp = AppColors(
   title = SimplexBlue,
-  primaryVariant2 = Color(0xFFE9F7FF),
-  sentMessage = Color(0xFFE9F7FF),
-  sentQuote = Color(0xFFD6F0FF),
-  receivedMessage = Color(0xfff5f5f6),
-  receivedQuote = Color(0xffececee),
+  primaryVariant2 = oklch(0.9680794f, 0.0183117f, 232.503f), // #ffe9f7ff
+  sentMessage = oklch(0.9680794f, 0.0183117f, 232.503f), // #ffe9f7ff
+  sentQuote = oklch(0.9407676f, 0.03409827f, 233.0377f), // #ffd6f0ff
+  receivedMessage = oklch(0.9704316f, 0.001324867f, 286.3749f), // #fff5f5f6
+  receivedQuote = oklch(0.943656f, 0.002669381f, 286.3484f), // #ffececee
 )
 
 val SimplexColorPalette = darkColors(
-  primary = Color(0xFF70F0F9),  // If this value changes also need to update #0088ff in string resource files
-  primaryVariant = Color(0xFF1298A5),
+  primary = oklch(0.8862563f, 0.113699f, 201.5703f),  // If this value changes also need to update #0088ff in string resource files
+  primaryVariant = oklch(0.6217762f, 0.1034518f, 205.799f), // #ff1298a5
   secondary = HighOrLowlight,
-  secondaryVariant = Color(0xFF2C464D),
-  background = Color(0xFF111528),
+  secondaryVariant = oklch(0.3761328f, 0.03384425f, 216.5493f), // #ff2c464d
+  background = oklch(0.2024453f, 0.03849037f, 273.4875f), // #ff111528
   //  surface = Color.Black,
   //  background = Color(0xFF121212),
-  surface = Color(0xFF121C37),
+  surface = oklch(0.2331016f, 0.05415408f, 266.8904f), // #ff121c37
   error = Color.Red,
 //  onBackground = Color(0xFFFFFBFA),
 //  onSurface = Color(0xFFFFFBFA),
   //  onError: Color = Color.Black,
 )
 val SimplexColorPaletteApp = AppColors(
-  title = Color(0xFF267BE5),
-  primaryVariant2 = Color(0xFF172941),
-  sentMessage = Color(0xFF172941),
-  sentQuote = Color(0xFF1C3A57),
-  receivedMessage = Color(0xff25283a),
-  receivedQuote = Color(0xff36394a),
+  title = oklch(0.5909158f, 0.1793687f, 256.4473f), // #ff267be5
+  primaryVariant2 = oklch(0.2782386f, 0.05068946f, 256.0234f), // #ff172941
+  sentMessage = oklch(0.2782386f, 0.05068946f, 256.0234f), // #ff172941
+  sentQuote = oklch(0.3401385f, 0.06268949f, 249.4274f), // #ff1C3A57
+  receivedMessage = oklch(0.2823021f, 0.03341238f, 276.7299f), // #ff25283a
+  receivedQuote = oklch(0.3488846f, 0.02991734f, 276.9226f), // #ff36394a
 )
 
 val BlackColorPalette = darkColors(
-  primary = Color(0xff0077e0),  // If this value changes also need to update #0088ff in string resource files
-  primaryVariant = Color(0xff0077e0),
+  primary = oklch(0.5737125f, 0.1826329f, 254.0001f),  // If this value changes also need to update #0088ff in string resource files
+  primaryVariant = oklch(0.5737125f, 0.1826329f, 254.0001f), // #ff0077e0
   secondary = HighOrLowlight,
   secondaryVariant = DarkGray,
-  background = Color(0xff070707),
-  surface = Color(0xff161617),
+  background = oklch(0.1285578f, 0f, 0f), // #ff070707
+  surface = oklch(0.200616f, 0.001969079f, 286.2208f), // #ff161617
   //  background = Color(0xFF121212),
   //  surface = Color(0xFF121212),
   error = Color.Red,
-  onBackground = Color(0xFFFFFBFA),
-  onSurface = Color(0xFFFFFBFA),
+  onBackground = oklch(0.9908696f, 0.00447983f, 34.30938f), // #fffffbfa
+  onSurface = oklch(0.9908696f, 0.00447983f, 34.30938f), // #fffffbfa
   //  onError: Color = Color.Black,
 )
 val BlackColorPaletteApp = AppColors(
-  title = Color(0xff0077e0),
-  primaryVariant2 = Color(0xff243747),
-  sentMessage = Color(0xFF18262E),
-  sentQuote = Color(0xFF1D3847),
-  receivedMessage = Color(0xff1b1b1b),
-  receivedQuote = Color(0xff29292b),
+  title = oklch(0.5737125f, 0.1826329f, 254.0001f), // #ff0077e0
+  primaryVariant2 = oklch(0.327876f, 0.03765742f, 244.7111f), // #ff243747
+  sentMessage = oklch(0.2596116f, 0.02435695f, 234.0127f), // #ff18262e
+  sentQuote = oklch(0.3262685f, 0.04242656f, 234.4608f), // #ff1d3847
+  receivedMessage = oklch(0.2221287f, 0f, 0f), // #ff1b1b1b
+  receivedQuote = oklch(0.2817215f, 0.003620283f, 286.165f), // #ff29292b
 )
 
 var systemInDarkThemeCurrently: Boolean = isInNightMode()
